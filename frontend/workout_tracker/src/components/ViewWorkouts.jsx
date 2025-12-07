@@ -1,41 +1,50 @@
 import React, { useEffect, useState } from "react";
 import {
-  getUsers,
-  getExercises,
   getWorkouts,
   getWorkoutExercises,
+  getUsers,
+  getExercises,
   deleteWorkout,
 } from "../api.js";
 
 function ViewWorkouts() {
   const [workouts, setWorkouts] = useState([]);
-  const [users, setUsers] = useState([]);
-  const [exercises, setExercises] = useState([]);
   const [loading, setLoading] = useState(false);
 
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const [u, e, w, wes] = await Promise.all([
-        getUsers(),
-        getExercises(),
+      // Fetch workouts, workout_exercises, users, and exercises
+      const [w, wes, usersList, exercisesList] = await Promise.all([
         getWorkouts(),
         getWorkoutExercises(),
+        getUsers(),
+        getExercises(),
       ]);
 
-      setUsers(u);
-      setExercises(e);
-
-      // Map exercises to workouts
+      // Map exercises by workout
       const exercisesMap = {};
       wes.forEach((ex) => {
         if (!exercisesMap[ex.workout_id]) exercisesMap[ex.workout_id] = [];
         exercisesMap[ex.workout_id].push(ex);
       });
 
+      // Map user IDs to usernames
+      const usersMap = {};
+      usersList.forEach((u) => (usersMap[u.id] = u.username));
+
+      // Map exercise IDs to names
+      const exercisesNameMap = {};
+      exercisesList.forEach((ex) => (exercisesNameMap[ex.id] = ex.name));
+
+      // Combine data
       const detailed = w.map((workout) => ({
         ...workout,
-        exercises: exercisesMap[workout.id] || [],
+        username: usersMap[workout.user_id] || "Unknown User",
+        exercises: (exercisesMap[workout.id] || []).map((ex) => ({
+          ...ex,
+          exercise_name: exercisesNameMap[ex.exercise_id] || "Unknown Exercise",
+        })),
       }));
 
       setWorkouts(detailed);
@@ -46,11 +55,6 @@ function ViewWorkouts() {
       setLoading(false);
     }
   };
-
-  const getUserName = (id) =>
-    users.find((u) => u.id === id)?.username || `User ${id}`;
-  const getExerciseName = (id) =>
-    exercises.find((e) => e.id === id)?.name || `Exercise ${id}`;
 
   const handleDelete = async (id) => {
     if (!window.confirm("Are you sure you want to delete this workout?"))
@@ -80,8 +84,8 @@ function ViewWorkouts() {
         workouts.map((w) => (
           <div key={w.id} className="workout">
             <div>
-              <strong>Workout #{w.id}</strong> — {getUserName(w.user_id)} —{" "}
-              {new Date(w.date).toLocaleDateString()}
+              <strong>Workout #{w.id}</strong> — {w.username} —{" "}
+              {new Date(w.date).toLocaleString()}
               <button
                 style={{ marginLeft: "10px" }}
                 onClick={() => handleDelete(w.id)}
@@ -92,8 +96,8 @@ function ViewWorkouts() {
             <ul>
               {w.exercises.map((ex) => (
                 <li key={ex.id}>
-                  <strong>{getExerciseName(ex.exercise_id)}</strong> — {ex.sets}{" "}
-                  × {ex.reps} @ {ex.weight} kg
+                  <strong>{ex.exercise_name}</strong> — {ex.sets} × {ex.reps} @{" "}
+                  {ex.weight} kg
                 </li>
               ))}
             </ul>
