@@ -40,8 +40,16 @@ function LogWorkout() {
 
   const handleLog = async (e) => {
     e.preventDefault();
-    if (!userId || !exerciseId) {
-      alert("Please select a user and an exercise.");
+
+    // Validate inputs
+    if (!userId || !exerciseId || !weight || !sets || !reps) {
+      alert("Please fill in all fields with valid numbers!");
+      return;
+    }
+
+    // Prevent negative or zero values
+    if (weight <= 0 || sets <= 0 || reps <= 0) {
+      alert("Weight, sets, and reps must be greater than 0.");
       return;
     }
 
@@ -62,9 +70,9 @@ function LogWorkout() {
       const wePayload = {
         workout_id: workout.id,
         exercise_id: parseInt(exerciseId),
-        weight: Number(weight) || 0,
-        sets: Number(sets) || 0,
-        reps: Number(reps) || 0,
+        weight: Number(weight),
+        sets: Number(sets),
+        reps: Number(reps),
       };
       await createWorkoutExercise(wePayload);
 
@@ -94,11 +102,16 @@ function LogWorkout() {
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
+            required
           />
         </label>
         <label>
           User
-          <select value={userId} onChange={(e) => setUserId(e.target.value)}>
+          <select
+            value={userId}
+            onChange={(e) => setUserId(e.target.value)}
+            required
+          >
             <option value="">-- select user --</option>
             {users.map((u) => (
               <option key={u.id} value={u.id}>
@@ -112,6 +125,7 @@ function LogWorkout() {
           <select
             value={exerciseId}
             onChange={(e) => setExerciseId(e.target.value)}
+            required
           >
             <option value="">-- select exercise --</option>
             {exercises.map((ex) => (
@@ -127,6 +141,8 @@ function LogWorkout() {
             type="number"
             value={weight}
             onChange={(e) => setWeight(e.target.value)}
+            min="1"
+            required
           />
         </label>
         <label>
@@ -135,6 +151,8 @@ function LogWorkout() {
             type="number"
             value={sets}
             onChange={(e) => setSets(e.target.value)}
+            min="1"
+            required
           />
         </label>
         <label>
@@ -143,6 +161,8 @@ function LogWorkout() {
             type="number"
             value={reps}
             onChange={(e) => setReps(e.target.value)}
+            min="1"
+            required
           />
         </label>
         <button type="submit" disabled={loading}>

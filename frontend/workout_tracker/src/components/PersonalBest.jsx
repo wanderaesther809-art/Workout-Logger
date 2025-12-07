@@ -9,7 +9,6 @@ function PersonalBest() {
   const [pb, setPb] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  // Load users and exercises once
   useEffect(() => {
     async function load() {
       try {
@@ -18,34 +17,23 @@ function PersonalBest() {
         setExercises(e);
       } catch (err) {
         console.error(err);
-        alert("Failed to load users or exercises. Check backend.");
+        alert("Failed to load users or exercises.");
       }
     }
     load();
   }, []);
 
-  // Fetch personal best from backend
   const fetchPB = async () => {
     if (!userId || !exerciseId) {
-      alert("Please select a user and an exercise.");
+      alert("Select user and exercise");
       return;
     }
 
     setLoading(true);
     try {
       const result = await getPersonalBest(Number(userId), Number(exerciseId));
-      console.log("PB fetch result:", result); // Debug backend response
-      // Set PB even if weight/sets/reps are 0
-      if (
-        result &&
-        "weight" in result &&
-        "sets" in result &&
-        "reps" in result
-      ) {
-        setPb(result);
-      } else {
-        setPb(null);
-      }
+      // If backend returns null, we set pb to null
+      setPb(result && result.weight > 0 ? result : null);
     } catch (err) {
       console.error(err);
       setPb(null);
@@ -92,18 +80,17 @@ function PersonalBest() {
       {pb ? (
         <div>
           <p>
-            <strong>Weight:</strong> {pb.weight ?? 0} kg
+            <strong>Weight:</strong> {pb.weight} kg
           </p>
           <p>
-            <strong>Sets:</strong> {pb.sets ?? 0} • <strong>Reps:</strong>{" "}
-            {pb.reps ?? 0}
+            <strong>Sets:</strong> {pb.sets} • <strong>Reps:</strong> {pb.reps}
           </p>
           <p>
-            <strong>Workout ID:</strong> {pb.workout_id ?? "-"}
+            <strong>Workout ID:</strong> {pb.workout_id}
           </p>
         </div>
       ) : (
-        <p>No PB found for this user & exercise.</p>
+        <p>No PB found.</p>
       )}
     </div>
   );
